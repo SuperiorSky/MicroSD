@@ -19,6 +19,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "fatfs.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -33,9 +34,15 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define BOOT_SECTOR_BLOCK 		0U
-#define FAT_1ST_TABLE_OFFSET  	0xBBE
+#define BOOT_SECTOR_BLOCK 			0U
+#define FAT_1ST_TABLE_OFFSET  		0XBBEU
+#define FAT_2ST_TABLE_OFFSET  		0X45DFU
 
+#define ROOT_1ST_CATALOG_OFFSET  	0X8000U
+
+#define CLUSTER_6TH_OFFSET  		0X8020U
+#define CLUSTER_7TH_OFFSET  		0X8028U
+#define CLUSTER_8TH_OFFSET  		0X8030U
 
 #ifndef HSEM_ID_0
 #define HSEM_ID_0 (0U) /* HW semaphore 0*/
@@ -50,6 +57,13 @@
 /* Private variables ---------------------------------------------------------*/
 
 SD_HandleTypeDef hsd1;
+
+FATFS fileSystem;
+FIL filetest;
+uint8_t filetext[12] = "I Love STM32";
+UINT testbyte;
+FRESULT result;
+
 
 /* USER CODE BEGIN PV */
 uint8_t dst[512];
@@ -126,11 +140,10 @@ Error_Handler();
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_SDMMC1_SD_Init();
-  HAL_SD_InitCard(&hsd1);
+  MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
-  HAL_SD_ReadBlocks(&hsd1, dst, FAT_1ST_TABLE_OFFSET, 1U, 5000U);
-
-  HAL_SD_ReadBlocks(&hsd1, dst, 1, 1U, 5000U);
+  HAL_SD_ReadBlocks(&hsd1, dst, CLUSTER_8TH_OFFSET, 1U, 5000U);
+  //HAL_SD_WriteBlocks(&hsd1, dst, ROOT_1ST_CATALOG_OFFSET, 1U, 5000U);
 
   /* USER CODE END 2 */
 
