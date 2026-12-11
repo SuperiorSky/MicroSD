@@ -44,6 +44,7 @@
 #define CLUSTER_7TH_OFFSET  		0X8028U
 #define CLUSTER_8TH_OFFSET  		0X8030U
 
+
 #ifndef HSEM_ID_0
 #define HSEM_ID_0 (0U) /* HW semaphore 0*/
 #endif
@@ -67,6 +68,13 @@ FRESULT result;
 
 /* USER CODE BEGIN PV */
 uint8_t dst[512];
+
+uint8_t img[30720];
+
+const uint8_t string = 45;
+const uint8_t pix = 45;
+const uint8_t sq = 15;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -74,6 +82,66 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_SDMMC1_SD_Init(void);
 /* USER CODE BEGIN PFP */
+
+void Read_File(uint8_t* p_data){
+	  if (f_mount(&fileSystem, SDPath, 1) == FR_OK)
+	  {
+	      uint8_t path[14] = "TESTFILE.TXT";
+	      path[12] = '\0';
+
+	      result = f_open(&filetest, (char*)path, FA_READ);
+
+	      if (result == FR_OK)
+	      {
+	          result = f_read(&filetest, p_data, 17U, &testbyte);
+
+	          result = f_close(&filetest);
+	      }
+
+	      f_mount(NULL, SDPath, 0U);
+	  }
+
+}
+
+void Paint_Square(void){
+	  if (f_mount(&fileSystem, SDPath, 1) == FR_OK)
+	  {
+	      char path[] = "RED.BMP";
+
+	      result = f_open(&filetest, path, FA_READ);
+	      if (result == FR_OK)
+	      {
+	          for (int i = 0; i < 60; i++)
+	          {
+	              result = f_read(&filetest, img + (i * 512), 512, &testbyte);
+	          }
+	          result = f_close(&filetest);
+	      }
+
+	      for (int row = 0; row < sq; row++)
+	      {
+	          for (int col = 0; col < sq; col++)
+	          {
+	              int offset = 54 + ((string + row) * 300) + ((pix + col) * 3);
+	              img[offset + 0] = 0x00; // B
+	              img[offset + 1] = 0x00; // G
+	              img[offset + 2] = 0x00; // R
+	          }
+	      }
+
+	      result = f_open(&filetest, path, FA_WRITE);
+	      if (result == FR_OK)
+	      {
+	          for (int i = 0; i < 60; i++)
+	          {
+	              result = f_write(&filetest, img + (i * 512), 512, &testbyte);
+	          }
+	          result = f_close(&filetest);
+	      }
+
+	      f_mount(NULL, SDPath, 0);
+	  }
+}
 
 /* USER CODE END PFP */
 
@@ -142,8 +210,13 @@ Error_Handler();
   MX_SDMMC1_SD_Init();
   MX_FATFS_Init();
   /* USER CODE BEGIN 2 */
+  Paint_Square();
+  Read_File(dst);
+
+
   HAL_SD_ReadBlocks(&hsd1, dst, CLUSTER_8TH_OFFSET, 1U, 5000U);
-  //HAL_SD_WriteBlocks(&hsd1, dst, ROOT_1ST_CATALOG_OFFSET, 1U, 5000U);
+
+  HAL_SD_WriteBlocks(&hsd1, dst, ROOT_1ST_CATALOG_OFFSET, 1U, 5000U);
 
   /* USER CODE END 2 */
 
